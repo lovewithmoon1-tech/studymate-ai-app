@@ -1,0 +1,11 @@
+{
+  "appId": "com.studymate.ai",
+  "appName": "StudyMate AI",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#07050c"
+  }
+}

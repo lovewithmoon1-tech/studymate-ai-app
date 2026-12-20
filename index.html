@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyMate AI</title>
+  <style>
+    :root {
+      --bg: #07050c;
+      --surface: #120d1d;
+      --surface-2: #1c1430;
+      --purple: #8b5cf6;
+      --purple-glow: rgba(139, 92, 246, 0.35);
+      --text: #f5f3ff;
+      --muted: #a79ec7;
+      --border: rgba(167, 139, 250, 0.22);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: radial-gradient(circle at top, #221342 0%, var(--bg) 55%);
+      color: var(--text); min-height: 100vh; padding-bottom: 84px;
+    }
+    header {
+      padding: 18px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(7, 5, 12, 0.85); backdrop-filter: blur(12px); position: sticky; top: 0;
+    }
+    .brand { font-weight: 800; letter-spacing: 0.4px; font-size: 1.15rem; }
+    .brand span { color: #c084fc; }
+    .pill { font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: #ddd6fe; }
+    main { padding: 16px; max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    h2 { margin: 0 0 8px; font-size: 1.05rem; color: #ede9fe; }
+    p { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+    textarea, input, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 0.95rem;
+    }
+    button {
+      background: linear-gradient(135deg, #7c3aed, #a855f7); color: white; border: none;
+      border-radius: 12px; padding: 11px 16px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 0 20px var(--purple-glow);
+    }
+    .output {
+      margin-top: 12px; background: var(--surface-2); border-radius: 12px;
+      padding: 12px; font-size: 0.9rem; white-space: pre-wrap; color: #f3e8ff;
+    }
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0; display: flex; overflow-x: auto;
+      background: #0c0814; border-top: 1px solid var(--border); padding: 8px; gap: 6px;
+    }
+    .tab {
+      flex: 0 0 auto; background: var(--surface); color: var(--muted); border: 1px solid transparent;
+      padding: 8px 12px; border-radius: 10px; font-size: 0.8rem; box-shadow: none;
+    }
+    .tab.active { color: white; border-color: #a855f7; background: var(--surface-2); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .row { display: flex; gap: 10px; }
+    .stat { flex: 1; background: var(--surface-2); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat strong { display: block; font-size: 1.35rem; color: #c084fc; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">StudyMate <span>AI</span></div>
+    <div class="pill" id="apiStatus">Offline Mode</div>
+  </header>
+  <main>
+    <div class="card">
+      <h2>API Key (Optional for Live AI)</h2>
+      <p>Paste an LLM API endpoint/key later in Settings, or test all 7 tools right now with built-in local templates.</p>
+      <div class="row">
+        <input id="apiKey" type="password" placeholder="Paste AI API Key (saved locally)" />
+        <button onclick="saveKey()">Save</button>
+      </div>
+    </div>
+
+    <section id="assistant" class="panel active card">
+      <h2>1. AI Study Assistant</h2>
+      <textarea id="asInput" rows="3" placeholder="Ask for a study roadmap, concept breakdown, or exam strategy..."></textarea>
+      <button onclick="runAssistant()">Generate Guidance</button>
+      <div class="output" id="asOut">Ready.</div>
+    </section>
+
+    <section id="doubt" class="panel card">
+      <h2>2. AI Doubt Solver</h2>
+      <textarea id="dsInput" rows="3" placeholder="Paste a homework problem or tricky question..."></textarea>
+      <button onclick="runDoubt()">Solve Step-by-Step</button>
+      <div class="output" id="dsOut">Ready.</div>
+    </section>
+
+    <section id="notes" class="panel card">
+      <h2>3. Notes Summarizer</h2>
+      <textarea id="nsInput" rows="4" placeholder="Paste raw lecture notes..."></textarea>
+      <button onclick="runSummary()">Summarize Notes</button>
+      <div class="output" id="nsOut">Ready.</div>
+    </section>
+
+    <section id="quiz" class="panel card">
+      <h2>4. AI Quiz Generator</h2>
+      <input id="qzTopic" placeholder="Topic (e.g., Cell Division, Ohm's Law)" />
+      <button onclick="runQuiz()">Create 3-Question Quiz</button>
+      <div class="output" id="qzOut">Ready.</div>
+    </section>
+
+    <section id="planner" class="panel card">
+      <h2>5. Study Planner</h2>
+      <input id="plSubject" placeholder="Subject & Exam Date" />
+      <button onclick="addPlan()">Add to Schedule</button>
+      <div class="output" id="plOut">No sessions scheduled yet.</div>
+    </section>
+
+    <section id="flashcards" class="panel card">
+      <h2>6. Flashcards</h2>
+      <input id="fcFront" placeholder="Term / Question" />
+      <input id="fcBack" placeholder="Definition / Answer" />
+      <button onclick="addCard()">Add & Flip Deck</button>
+      <div class="output" id="fcOut">Deck empty.</div>
+    </section>
+
+    <section id="tracker" class="panel card">
+      <h2>7. Student Progress Tracker</h2>
+      <div class="row">
+        <div class="stat"><strong id="stSessions">0</strong>Sessions</div>
+        <div class="stat"><strong id="stCards">0</strong>Flashcards</div>
+        <div class="stat"><strong id="stQuizzes">0</strong>Quizzes</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="openTab('assistant', this)">Assistant</button>
+    <button class="tab" onclick="openTab('doubt', this)">Doubts</button>
+    <button class="tab" onclick="openTab('notes', this)">Notes</button>
+    <button class="tab" onclick="openTab('quiz', this)">Quiz</button>
+    <button class="tab" onclick="openTab('planner', this)">Planner</button>
+    <button class="tab" onclick="openTab('flashcards', this)">Cards</button>
+    <button class="tab" onclick="openTab('tracker', this)">Progress</button>
+  </nav>
+
+  <script>
+    const state = JSON.parse(localStorage.getItem('studymate_state') || '{"sessions":0,"cards":[],"plans":[],"quizzes":0}');
+    function saveState() {
+      localStorage.setItem('studymate_state', JSON.stringify(state));
+      document.getElementById('stSessions').textContent = state.sessions;
+      document.getElementById('stCards').textContent = state.cards.length;
+      document.getElementById('stQuizzes').textContent = state.quizzes;
+    }
+    function saveKey() {
+      const k = document.getElementById('apiKey').value.trim();
+      localStorage.setItem('studymate_key', k);
+      document.getElementById('apiStatus').textContent = k ? 'Key Saved' : 'Offline Mode';
+    }
+    function openTab(id, el) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      el.classList.add('active');
+    }
+    function runAssistant() {
+      const q = document.getElementById('asInput').value.trim() || 'your topic';
+      state.sessions++; saveState();
+      document.getElementById('asOut').textContent = `Plan for ${q}:\n1. Skim definitions (10m)\n2. Active recall notes (20m)\n3. Timed practice (15m)`;
+    }
+    function runDoubt() {
+      const q = document.getElementById('dsInput').value.trim() || 'this problem';
+      state.sessions++; saveState();
+      document.getElementById('dsOut').textContent = `Step 1: Identify given values in "${q}".\nStep 2: Apply the core formula/rule.\nStep 3: Verify units and edge cases.`;
+    }
+    function runSummary() {
+      const raw = document.getElementById('nsInput').value.trim();
+      const lines = raw.split(/[.!\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+      state.sessions++; saveState();
+      document.getElementById('nsOut').textContent = lines.length ? lines.map((l, i) => `${i+1}. ${l}`).join('\n') : 'Paste notes first.';
+    }
+    function runQuiz() {
+      const t = document.getElementById('qzTopic').value.trim() || 'Core Topic';
+      state.quizzes++; saveState();
+      document.getElementById('qzOut').textContent = `Q1: Define the primary mechanism of ${t}.\nQ2: Name one common exam trap in ${t}.\nQ3: Give a real-world example of ${t}.`;
+    }
+    function addPlan() {
+      const s = document.getElementById('plSubject').value.trim();
+      if (!s) return;
+      state.plans.push(s); state.sessions++; saveState();
+      document.getElementById('plOut').textContent = state.plans.map((p, i) => `• ${p}`).join('\n');
+    }
+    function addCard() {
+      const f = document.getElementById('fcFront').value.trim();
+      const b = document.getElementById('fcBack').value.trim();
+      if (!f || !b) return;
+      state.cards.push({ f, b }); saveState();
+      document.getElementById('fcOut').textContent = `Front: ${f}\nBack: ${b}\n(Total cards: ${state.cards.length})`;
+    }
+    if (localStorage.getItem('studymate_key')) {
+      document.getElementById('apiStatus').textContent = 'Key Saved';
+    }
+    saveState();
+  </script>
+</body>
+</html>
